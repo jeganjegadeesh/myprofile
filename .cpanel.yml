@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/klupjyap/public_html
+    - /bin/mkdir -p $DEPLOYPATH/uploads
+    - /bin/rm -rf $DEPLOYPATH/build
+    - /bin/cp -R public/build $DEPLOYPATH/build
