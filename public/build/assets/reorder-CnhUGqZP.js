@@ -1,0 +1,1 @@
+function l(c,n,t){const r=n+t;if(r<0||r>=c.length)return c;const e=[...c],[o]=e.splice(n,1);return e.splice(r,0,o),e}function p(c,n,t){if(n===t||n<0||t<0||n>=c.length||t>=c.length)return c;const r=[...c],[e]=r.splice(n,1);return r.splice(t,0,e),r}export{l as m,p as r};
