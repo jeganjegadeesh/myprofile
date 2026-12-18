@@ -42,10 +42,9 @@ php artisan test
 
 ---
 
-## Git Branches & cPanel Deployment (No SSH / No Node.js)
+## cPanel Deployment (Single `main` Branch — No SSH / No Node.js)
 
-- **`main` branch:** Clean source code (`vendor/` and `public/build/` ignored).
-- **`deploy` branch:** Production-ready branch containing prebuilt `public/build/` assets and production `vendor/` (`composer install --no-dev --optimize-autoloader`), ready to run immediately on cPanel without Terminal or Node.js.
+The `main` branch includes prebuilt `public/build/` assets and production `vendor/` dependencies (`composer install --no-dev --optimize-autoloader`), so cPanel can clone and run it directly without Terminal or Node.js.
 
 ### Steps to Deploy via cPanel Git™ Version Control
 1. **Create MariaDB database in cPanel:**
@@ -58,8 +57,7 @@ php artisan test
      - **Clone URL:** `https://github.com/jeganjegadeesh/myprofile.git`
      - **Repository Path:** `/home/klupjyap/repositories/myprofile`
      - **Repository Name:** `myprofile`
-   - After creation, click **Manage -> Basic Information**, change **Checked-Out Branch** to **`deploy`**, and click **Update**.
-   - Click **Pull or Deploy -> Update from Remote** so `public/build/` and `vendor/` are checked out.
+   - cPanel automatically checks out the `main` branch with `vendor/` and `public/build/` ready. Use **Manage -> Pull or Deploy -> Update from Remote** whenever you push updates.
 3. **Point Domain Document Root:**
    - Open **cPanel -> Domains** and set your domain's **Document Root** to `/home/klupjyap/repositories/myprofile/public`.
    - In **cPanel -> File Manager**, verify `storage/` and `public/uploads/` have writable permissions (`755`).
