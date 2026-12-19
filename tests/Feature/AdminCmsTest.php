@@ -208,14 +208,18 @@ class AdminCmsTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->patch('/admin/settings/design', [
-            'design_template' => 'design_a',
+            'design_template' => 'design_b',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        // Public slug page renders John's portfolio and NOT admin's projects
         $this->get('/john-doe')
             ->assertStatus(200)
+            ->assertSee('bg-white text-[#1A1A1A]', false)
             ->assertSee('Johns Personal App')
             ->assertDontSee($adminProject->title);
+
+        $this->patch('/admin/settings/design', [
+            'design_template' => 'non_existent_design',
+        ])->assertSessionHasErrors('design_template');
 
         // Visitor sends contact message to John's slug endpoint
         $this->post('/john-doe/contact', [

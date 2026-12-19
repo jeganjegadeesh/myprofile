@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ ($page['props']['seo']['design_template'] ?? 'design_a') === 'design_b' ? 'light' : 'dark' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,8 @@
             $favicon = $seo['favicon'] ?? null;
             $accent = $seo['accent_color'] ?? '#C5F467';
             $accentFg = $seo['accent_fg'] ?? '#101114';
+            $designTemplate = $seo['design_template'] ?? 'design_a';
+            $isLightDesign = $designTemplate === 'design_b';
             $canonicalUrl = url()->current();
         @endphp
 
@@ -40,11 +42,11 @@
         @if($description)
             <meta name="twitter:description" content="{{ $description }}">
         @endif
-        <meta name="theme-color" content="#101114">
+        <meta name="theme-color" content="{{ $isLightDesign ? '#FFFFFF' : '#101114' }}">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=PT+Serif:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
         <style>
             :root {
@@ -57,7 +59,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         @inertiaHead
     </head>
-    <body class="bg-[#101114] text-white antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]">
+    <body class="{{ $isLightDesign ? 'bg-white text-[#1A1A1A]' : 'bg-[#101114] text-white' }} antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]">
         @inertia
     </body>
 </html>

@@ -69,6 +69,12 @@ class WebsiteSetting extends Model
                 'description' => 'Modern dark canvas (#101114 / #191B20) with vibrant neon highlights, interactive project modal, and QR footer.',
                 'badge' => 'Default',
             ],
+            [
+                'key' => 'design_b',
+                'name' => 'Design B — Cohesion Light Editorial',
+                'description' => 'Crisp light canvas (#FFFFFF) with Public Sans + PT Serif typography, periwinkle halo frames, 3D stack flip cards, and sticky sections.',
+                'badge' => 'New',
+            ],
         ];
     }
 }
