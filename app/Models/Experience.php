@@ -10,6 +10,7 @@ class Experience extends Model
     protected $table = 'experiences';
 
     protected $fillable = [
+        'user_id',
         'company_name',
         'job_title',
         'employment_type',

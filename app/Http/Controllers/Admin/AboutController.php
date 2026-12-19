@@ -15,9 +15,11 @@ use Inertia\Response;
 
 class AboutController extends Controller
 {
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
-        $about = AboutSection::with(['highlights', 'statistics'])->first();
+        $about = AboutSection::where('user_id', $request->user()->id)
+            ->with(['highlights', 'statistics'])
+            ->first();
 
         return Inertia::render('Admin/About', [
             'about' => $about,
@@ -26,6 +28,8 @@ class AboutController extends Controller
 
     public function update(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'section_title' => ['required', 'string', 'max:120'],
             'introduction' => ['nullable', 'string', 'max:500'],
@@ -35,7 +39,7 @@ class AboutController extends Controller
             'remove_about_image' => ['boolean'],
         ]);
 
-        $about = AboutSection::first() ?? new AboutSection();
+        $about = AboutSection::firstOrNew(['user_id' => $userId]);
 
         if ($request->boolean('remove_about_image') && $about->about_image) {
             $media->delete($about->about_image);
@@ -46,6 +50,7 @@ class AboutController extends Controller
         }
 
         $about->fill([
+            'user_id' => $userId,
             'section_title' => $validated['section_title'],
             'introduction' => $validated['introduction'] ?? null,
             'description' => $validated['description'] ?? null,
@@ -53,13 +58,15 @@ class AboutController extends Controller
         ]);
 
         $about->save();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'About section updated successfully.');
     }
 
     public function storeHighlight(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
@@ -67,10 +74,14 @@ class AboutController extends Controller
             'is_visible' => ['boolean'],
         ]);
 
-        $about = AboutSection::firstOrCreate([], ['section_title' => 'About Me', 'is_visible' => true]);
-        $nextOrder = ((int) AboutHighlight::max('display_order')) + 1;
+        $about = AboutSection::firstOrCreate(
+            ['user_id' => $userId],
+            ['section_title' => 'About Me', 'is_visible' => true]
+        );
+        $nextOrder = ((int) AboutHighlight::where('user_id', $userId)->max('display_order')) + 1;
 
         $about->highlights()->create([
+            'user_id' => $userId,
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'icon' => $validated['icon'] ?? 'Sparkles',
@@ -78,13 +89,15 @@ class AboutController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Highlight added.');
     }
 
     public function updateHighlight(Request $request, AboutHighlight $highlight, PortfolioDataService $portfolioData): RedirectResponse
     {
+        abort_if($highlight->user_id !== $request->user()->id, 403);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
@@ -99,37 +112,43 @@ class AboutController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($request->user()->id);
 
         return back()->with('success', 'Highlight updated.');
     }
 
-    public function destroyHighlight(AboutHighlight $highlight, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroyHighlight(Request $request, AboutHighlight $highlight, PortfolioDataService $portfolioData): RedirectResponse
     {
+        abort_if($highlight->user_id !== $request->user()->id, 403);
+
         $highlight->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($request->user()->id);
 
         return back()->with('success', 'Highlight deleted.');
     }
 
     public function reorderHighlights(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:about_highlights,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            AboutHighlight::whereKey($id)->update(['display_order' => $index + 1]);
+            AboutHighlight::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Highlights reordered.');
     }
 
     public function storeStatistic(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:100'],
             'value' => ['required', 'string', 'max:40'],
@@ -137,10 +156,14 @@ class AboutController extends Controller
             'is_visible' => ['boolean'],
         ]);
 
-        $about = AboutSection::firstOrCreate([], ['section_title' => 'About Me', 'is_visible' => true]);
-        $nextOrder = ((int) AboutStatistic::max('display_order')) + 1;
+        $about = AboutSection::firstOrCreate(
+            ['user_id' => $userId],
+            ['section_title' => 'About Me', 'is_visible' => true]
+        );
+        $nextOrder = ((int) AboutStatistic::where('user_id', $userId)->max('display_order')) + 1;
 
         $about->statistics()->create([
+            'user_id' => $userId,
             'label' => $validated['label'],
             'value' => $validated['value'],
             'suffix' => $validated['suffix'] ?? null,
@@ -148,13 +171,15 @@ class AboutController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Statistic added.');
     }
 
     public function updateStatistic(Request $request, AboutStatistic $statistic, PortfolioDataService $portfolioData): RedirectResponse
     {
+        abort_if($statistic->user_id !== $request->user()->id, 403);
+
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:100'],
             'value' => ['required', 'string', 'max:40'],
@@ -169,31 +194,35 @@ class AboutController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($request->user()->id);
 
         return back()->with('success', 'Statistic updated.');
     }
 
-    public function destroyStatistic(AboutStatistic $statistic, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroyStatistic(Request $request, AboutStatistic $statistic, PortfolioDataService $portfolioData): RedirectResponse
     {
+        abort_if($statistic->user_id !== $request->user()->id, 403);
+
         $statistic->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($request->user()->id);
 
         return back()->with('success', 'Statistic deleted.');
     }
 
     public function reorderStatistics(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:about_statistics,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            AboutStatistic::whereKey($id)->update(['display_order' => $index + 1]);
+            AboutStatistic::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Statistics reordered.');
     }

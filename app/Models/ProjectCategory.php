@@ -10,6 +10,7 @@ class ProjectCategory extends Model
     protected $table = 'project_categories';
 
     protected $fillable = [
+        'user_id',
         'name',
         'slug',
         'display_order',

@@ -10,6 +10,7 @@ class AboutHighlight extends Model
     protected $table = 'about_highlights';
 
     protected $fillable = [
+        'user_id',
         'about_section_id',
         'title',
         'description',

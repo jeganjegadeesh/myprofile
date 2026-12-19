@@ -27,16 +27,22 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        Admin::updateOrCreate(
+        $admin = Admin::updateOrCreate(
             ['email' => 'admin@portfolio.local'],
             [
                 'name' => 'Portfolio Admin',
+                'slug' => 'owner',
                 'password' => Hash::make('Admin@123456'),
+                'role' => Admin::ROLE_ADMIN,
+                'is_active' => true,
+                'is_primary' => true,
                 'email_verified_at' => now(),
             ]
         );
 
-        Profile::firstOrCreate([], [
+        $userId = $admin->id;
+
+        Profile::firstOrCreate(['user_id' => $userId], [
             'display_name' => 'Alex Mercer',
             'professional_title' => 'Full-Stack Software Engineer',
             'short_description' => 'Architecting resilient web platforms, mobile applications, and high-craft developer tools.',
@@ -47,7 +53,7 @@ class DatabaseSeeder extends Seeder
             'is_available' => true,
         ]);
 
-        HeroSection::firstOrCreate([], [
+        HeroSection::firstOrCreate(['user_id' => $userId], [
             'main_heading' => 'Engineering Digital',
             'highlighted_heading' => 'Products That Scale',
             'subtitle' => 'Full-Stack Developer & Product Builder',
@@ -59,25 +65,25 @@ class DatabaseSeeder extends Seeder
             'show_social_links' => true,
         ]);
 
-        $about = AboutSection::firstOrCreate([], [
+        $about = AboutSection::firstOrCreate(['user_id' => $userId], [
             'section_title' => 'About Me',
             'introduction' => 'Turning complex business workflows into crisp, dependable software.',
             'description' => "I specialize in end-to-end product engineering—from database modeling and secure backend APIs to responsive, accessible interfaces.\n\nEvery piece of content you see on this portfolio is driven dynamically by a built-in content management system.",
             'is_visible' => true,
         ]);
 
-        if (AboutHighlight::count() === 0) {
+        if (AboutHighlight::where('user_id', $userId)->count() === 0) {
             $highlights = [
                 ['title' => 'Architecture First', 'description' => 'Clean schemas, predictable state, and zero-bloat deployments.', 'icon' => 'Layers', 'display_order' => 1],
                 ['title' => 'Performance & SEO', 'description' => 'Server-rendered metadata, lazy media, and sub-second page loads.', 'icon' => 'Zap', 'display_order' => 2],
                 ['title' => 'Security Minded', 'description' => 'Strict validation, CSRF protection, and sanitized media pipelines.', 'icon' => 'ShieldCheck', 'display_order' => 3],
             ];
             foreach ($highlights as $item) {
-                $about->highlights()->create($item + ['is_visible' => true]);
+                $about->highlights()->create($item + ['user_id' => $userId, 'is_visible' => true]);
             }
         }
 
-        if (AboutStatistic::count() === 0) {
+        if (AboutStatistic::where('user_id', $userId)->count() === 0) {
             $stats = [
                 ['label' => 'Years Experience', 'value' => '5', 'suffix' => '+', 'display_order' => 1],
                 ['label' => 'Shipped Projects', 'value' => '24', 'suffix' => '+', 'display_order' => 2],
@@ -85,11 +91,11 @@ class DatabaseSeeder extends Seeder
                 ['label' => 'Open Source Commits', 'value' => '850', 'suffix' => '+', 'display_order' => 4],
             ];
             foreach ($stats as $stat) {
-                $about->statistics()->create($stat + ['is_visible' => true]);
+                $about->statistics()->create($stat + ['user_id' => $userId, 'is_visible' => true]);
             }
         }
 
-        if (SkillCategory::count() === 0) {
+        if (SkillCategory::where('user_id', $userId)->count() === 0) {
             $categories = [
                 [
                     'name' => 'Frontend Development',
@@ -132,17 +138,17 @@ class DatabaseSeeder extends Seeder
             foreach ($categories as $catData) {
                 $skills = $catData['skills'];
                 unset($catData['skills']);
-                $category = SkillCategory::create($catData + ['is_active' => true]);
+                $category = SkillCategory::create($catData + ['user_id' => $userId, 'is_active' => true]);
                 foreach ($skills as $skill) {
-                    $category->skills()->create($skill + ['icon_type' => 'lucide', 'is_active' => true]);
+                    $category->skills()->create($skill + ['user_id' => $userId, 'icon_type' => 'lucide', 'is_active' => true]);
                 }
             }
         }
 
-        if (ProjectCategory::count() === 0) {
-            $webCat = ProjectCategory::create(['name' => 'Web Platforms', 'slug' => 'web-platforms', 'display_order' => 1, 'is_active' => true]);
-            $saasCat = ProjectCategory::create(['name' => 'SaaS & Dashboards', 'slug' => 'saas-dashboards', 'display_order' => 2, 'is_active' => true]);
-            $mobileCat = ProjectCategory::create(['name' => 'Mobile Apps', 'slug' => 'mobile-apps', 'display_order' => 3, 'is_active' => true]);
+        if (ProjectCategory::where('user_id', $userId)->count() === 0) {
+            $webCat = ProjectCategory::create(['user_id' => $userId, 'name' => 'Web Platforms', 'slug' => 'web-platforms', 'display_order' => 1, 'is_active' => true]);
+            $saasCat = ProjectCategory::create(['user_id' => $userId, 'name' => 'SaaS & Dashboards', 'slug' => 'saas-dashboards', 'display_order' => 2, 'is_active' => true]);
+            $mobileCat = ProjectCategory::create(['user_id' => $userId, 'name' => 'Mobile Apps', 'slug' => 'mobile-apps', 'display_order' => 3, 'is_active' => true]);
 
             $projects = [
                 [
@@ -163,7 +169,7 @@ class DatabaseSeeder extends Seeder
                     'title' => 'CommerceCore Headless Store',
                     'slug' => 'commercecore-headless-store',
                     'short_description' => 'High-conversion storefront engine with dynamic inventory, coupons, and instant search.',
-                    'detailed_description' => "Engineered a modular e-commerce platform capable of handling flash-sale traffic spikes with cached catalog queries and optimistic cart updates.",
+                    'detailed_description' => 'Engineered a modular e-commerce platform capable of handling flash-sale traffic spikes with cached catalog queries and optimistic cart updates.',
                     'github_url' => 'https://github.com/example/commercecore',
                     'live_url' => 'https://example.com/commercecore',
                     'is_featured' => true,
@@ -176,7 +182,7 @@ class DatabaseSeeder extends Seeder
                     'title' => 'FieldSync Offline Companion',
                     'slug' => 'fieldsync-offline-companion',
                     'short_description' => 'Offline-first inspection companion app with conflict-safe background sync.',
-                    'detailed_description' => "Designed for field technicians working in low-connectivity environments, queueing structured checklists and compressed photo evidence locally until connectivity resumes.",
+                    'detailed_description' => 'Designed for field technicians working in low-connectivity environments, queueing structured checklists and compressed photo evidence locally until connectivity resumes.',
                     'github_url' => 'https://github.com/example/fieldsync',
                     'live_url' => null,
                     'is_featured' => false,
@@ -189,7 +195,7 @@ class DatabaseSeeder extends Seeder
             foreach ($projects as $pData) {
                 $techs = $pData['technologies'];
                 unset($pData['technologies']);
-                $project = Project::create($pData);
+                $project = Project::create($pData + ['user_id' => $userId]);
                 foreach ($techs as $index => $tech) {
                     ProjectTechnology::create([
                         'project_id' => $project->id,
@@ -200,8 +206,9 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        if (Experience::count() === 0) {
+        if (Experience::where('user_id', $userId)->count() === 0) {
             $exp1 = Experience::create([
+                'user_id' => $userId,
                 'company_name' => 'Vertex Digital Labs',
                 'job_title' => 'Senior Full-Stack Engineer',
                 'employment_type' => 'Full-time',
@@ -220,6 +227,7 @@ class DatabaseSeeder extends Seeder
             }
 
             $exp2 = Experience::create([
+                'user_id' => $userId,
                 'company_name' => 'Northstar Interactive',
                 'job_title' => 'Software Developer',
                 'employment_type' => 'Full-time',
@@ -238,8 +246,9 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        if (Education::count() === 0) {
+        if (Education::where('user_id', $userId)->count() === 0) {
             Education::create([
+                'user_id' => $userId,
                 'institution_name' => 'Anna University',
                 'qualification' => 'B.E. Computer Science & Engineering',
                 'field_of_study' => 'Computer Science',
@@ -252,8 +261,9 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        if (Certification::count() === 0) {
+        if (Certification::where('user_id', $userId)->count() === 0) {
             Certification::create([
+                'user_id' => $userId,
                 'name' => 'AWS Certified Developer – Associate',
                 'issuing_organization' => 'Amazon Web Services',
                 'issue_date' => '2024-06-15',
@@ -265,21 +275,22 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        if (SocialLink::count() === 0) {
+        if (SocialLink::where('user_id', $userId)->count() === 0) {
             $socials = [
                 ['platform_name' => 'GitHub', 'url' => 'https://github.com', 'icon' => 'Github', 'display_order' => 1],
                 ['platform_name' => 'LinkedIn', 'url' => 'https://linkedin.com', 'icon' => 'Linkedin', 'display_order' => 2],
                 ['platform_name' => 'X / Twitter', 'url' => 'https://x.com', 'icon' => 'Twitter', 'display_order' => 3],
             ];
             foreach ($socials as $social) {
-                SocialLink::create($social + ['is_visible' => true]);
+                SocialLink::create($social + ['user_id' => $userId, 'is_visible' => true]);
             }
         }
 
-        WebsiteSetting::firstOrCreate([], [
+        WebsiteSetting::firstOrCreate(['user_id' => $userId], [
             'website_title' => 'Jegadeesh Portfolio',
             'website_description' => 'Dynamic Personal Portfolio & Engineering Showcase.',
             'theme_accent_color' => '#C5F467',
+            'design_template' => WebsiteSetting::DEFAULT_DESIGN,
             'seo_title' => 'Alex Mercer — Full-Stack Software Engineer',
             'seo_description' => 'Explore projects, engineering experience, technical skills, and credentials.',
             'contact_heading' => "Let's Build Something Meaningful",

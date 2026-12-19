@@ -17,6 +17,7 @@ import {
     Share2,
     Sparkles,
     User,
+    Users,
     Wrench,
     X,
     AlertCircle,
@@ -31,6 +32,7 @@ interface AdminLayoutProps {
 
 const NAV_ITEMS = [
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+    { label: 'Users', href: '/admin/users', icon: Users, adminOnly: true },
     { label: 'Profile', href: '/admin/profile', icon: User },
     { label: 'Hero Section', href: '/admin/hero', icon: Sparkles },
     { label: 'About', href: '/admin/about', icon: Info },
@@ -122,7 +124,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, child
                 </div>
 
                 <nav aria-label="Admin Navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                    {NAV_ITEMS.map((item) => {
+                    {NAV_ITEMS.filter((item) => !item.adminOnly || auth.admin?.is_admin).map((item) => {
                         const Icon = item.icon;
                         const active = isActive(item.href, item.exact);
                         return (
@@ -150,8 +152,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, child
 
                 <div className="border-t border-[#303238] p-4">
                     <div className="mb-3 rounded-xl border border-[#303238] bg-[#101114] px-3 py-2.5">
-                        <p className="truncate text-xs font-semibold text-white">{auth.admin?.name}</p>
-                        <p className="truncate text-[11px] text-[#B7BAC2]">{auth.admin?.email}</p>
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-xs font-semibold text-white">{auth.admin?.name}</p>
+                            <span
+                                className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+                            >
+                                {auth.admin?.role || 'user'}
+                            </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-[#B7BAC2]">{auth.admin?.email}</p>
                     </div>
                     <button
                         type="button"
@@ -183,12 +193,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, child
                     </div>
 
                     <a
-                        href="/"
+                        href={auth.admin?.is_primary || !auth.admin?.slug ? '/' : `/${auth.admin.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#303238] bg-[#191B20] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
                     >
-                        <span>View Live Site</span>
+                        <span>View My Portfolio</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                 </header>

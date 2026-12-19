@@ -13,15 +13,16 @@ use Inertia\Response;
 
 class CertificationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Admin/Certifications', [
-            'certifications' => Certification::orderBy('display_order')->get(),
+            'certifications' => Certification::where('user_id', $request->user()->id)->orderBy('display_order')->get(),
         ]);
     }
 
     public function store(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
         $validated = $this->validateCertification($request);
 
         $file = null;
@@ -30,6 +31,7 @@ class CertificationController extends Controller
         }
 
         Certification::create([
+            'user_id' => $userId,
             'name' => $validated['name'],
             'issuing_organization' => $validated['issuing_organization'],
             'issue_date' => $validated['issue_date'] ?? null,
@@ -37,17 +39,20 @@ class CertificationController extends Controller
             'certificate_file' => $file,
             'credential_url' => $validated['credential_url'] ?? null,
             'description' => $validated['description'] ?? null,
-            'display_order' => ((int) Certification::max('display_order')) + 1,
+            'display_order' => ((int) Certification::where('user_id', $userId)->max('display_order')) + 1,
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Certification added.');
     }
 
     public function update(Request $request, Certification $certification, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($certification->user_id !== $userId, 403);
+
         $validated = $this->validateCertification($request);
 
         $file = $certification->certificate_file;
@@ -70,32 +75,37 @@ class CertificationController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Certification updated.');
     }
 
-    public function destroy(Certification $certification, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroy(Request $request, Certification $certification, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($certification->user_id !== $userId, 403);
+
         $media->delete($certification->certificate_file);
         $certification->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Certification deleted.');
     }
 
     public function reorder(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:certifications,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            Certification::whereKey($id)->update(['display_order' => $index + 1]);
+            Certification::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Certifications reordered.');
     }

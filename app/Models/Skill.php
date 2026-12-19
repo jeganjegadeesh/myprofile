@@ -10,6 +10,7 @@ class Skill extends Model
     protected $table = 'skills';
 
     protected $fillable = [
+        'user_id',
         'skill_category_id',
         'name',
         'icon',

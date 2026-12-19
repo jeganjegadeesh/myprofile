@@ -13,9 +13,10 @@ use Inertia\Response;
 
 class ExperienceController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $experiences = Experience::query()
+            ->where('user_id', $request->user()->id)
             ->orderBy('display_order')
             ->with(['responsibilities', 'technologies'])
             ->get();
@@ -27,6 +28,7 @@ class ExperienceController extends Controller
 
     public function store(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
         $validated = $this->validateExperience($request);
 
         $logo = null;
@@ -36,6 +38,7 @@ class ExperienceController extends Controller
 
         $isCurrent = $request->boolean('is_current');
         $experience = Experience::create([
+            'user_id' => $userId,
             'company_name' => $validated['company_name'],
             'job_title' => $validated['job_title'],
             'employment_type' => $validated['employment_type'] ?? null,
@@ -44,18 +47,21 @@ class ExperienceController extends Controller
             'is_current' => $isCurrent,
             'description' => $validated['description'] ?? null,
             'company_logo' => $logo,
-            'display_order' => ((int) Experience::max('display_order')) + 1,
+            'display_order' => ((int) Experience::where('user_id', $userId)->max('display_order')) + 1,
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
         $this->syncRelations($experience, $validated);
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Experience added.');
     }
 
     public function update(Request $request, Experience $experience, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($experience->user_id !== $userId, 403);
+
         $validated = $this->validateExperience($request);
 
         $logo = $experience->company_logo;
@@ -81,32 +87,37 @@ class ExperienceController extends Controller
         ]);
 
         $this->syncRelations($experience, $validated);
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Experience updated.');
     }
 
-    public function destroy(Experience $experience, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroy(Request $request, Experience $experience, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($experience->user_id !== $userId, 403);
+
         $media->delete($experience->company_logo);
         $experience->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Experience deleted.');
     }
 
     public function reorder(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:experiences,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            Experience::whereKey($id)->update(['display_order' => $index + 1]);
+            Experience::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Experience entries reordered.');
     }

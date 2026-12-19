@@ -49,7 +49,17 @@ class AuthController extends Controller
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
-                'email' => 'Invalid administrator credentials.',
+                'email' => 'Invalid email or password.',
+            ]);
+        }
+
+        if (! Auth::user()?->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Your account has been deactivated. Please contact the administrator.',
             ]);
         }
 
@@ -79,6 +89,6 @@ class AuthController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Administrator password updated successfully.');
+        return back()->with('success', 'Password updated successfully.');
     }
 }

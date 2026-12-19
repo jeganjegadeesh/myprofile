@@ -9,6 +9,7 @@ class Profile extends Model
     protected $table = 'profile';
 
     protected $fillable = [
+        'user_id',
         'display_name',
         'professional_title',
         'profile_image',

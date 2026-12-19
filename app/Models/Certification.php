@@ -9,6 +9,7 @@ class Certification extends Model
     protected $table = 'certifications';
 
     protected $fillable = [
+        'user_id',
         'name',
         'issuing_organization',
         'issue_date',

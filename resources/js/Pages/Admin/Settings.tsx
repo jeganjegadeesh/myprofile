@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
-import { GripVertical, Save } from 'lucide-react';
+import { Check, GripVertical, Layout, Save } from 'lucide-react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import {
     Card,
@@ -12,19 +12,22 @@ import {
     inputClass,
 } from '@/Components/Admin/FormControls';
 import { moveItem, reorderByIndex } from '@/Utils/reorder';
-import type { SectionConfigItem, WebsiteSetting } from '@/Types/portfolio';
+import type { DesignOption, SectionConfigItem, WebsiteSetting } from '@/Types/portfolio';
 
 interface SettingsPageProps {
     settings: WebsiteSetting;
+    availableDesigns: DesignOption[];
+    publicUrl: string;
 }
 
-export default function SettingsPage({ settings }: SettingsPageProps) {
+export default function SettingsPage({ settings, availableDesigns, publicUrl }: SettingsPageProps) {
     const [dragIndex, setDragIndex] = useState<number | null>(null);
 
     const form = useForm<{
         website_title: string;
         website_description: string;
         theme_accent_color: string;
+        design_template: string;
         seo_title: string;
         seo_description: string;
         contact_heading: string;
@@ -44,6 +47,7 @@ export default function SettingsPage({ settings }: SettingsPageProps) {
         website_title: settings.website_title || '',
         website_description: settings.website_description || '',
         theme_accent_color: settings.theme_accent_color || '#C5F467',
+        design_template: settings.design_template || 'design_a',
         seo_title: settings.seo_title || '',
         seo_description: settings.seo_description || '',
         contact_heading: settings.contact_heading || '',
@@ -84,6 +88,54 @@ export default function SettingsPage({ settings }: SettingsPageProps) {
             <Head title="Website Settings" />
 
             <form onSubmit={handleSubmit} className="space-y-8">
+                <Card
+                    title="Portfolio Design Template"
+                    description={`Select how your data is displayed at ${publicUrl}`}
+                >
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {availableDesigns.map((design) => {
+                            const selected = form.data.design_template === design.key;
+                            return (
+                                <button
+                                    key={design.key}
+                                    type="button"
+                                    onClick={() => form.setData('design_template', design.key)}
+                                    className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                                        selected
+                                            ? 'border-[var(--accent)] bg-[#101114]'
+                                            : 'border-[#303238] bg-[#101114] hover:border-[#B7BAC2]/60'
+                                    }`}
+                                >
+                                    <div className="flex w-full items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                                            <Layout className="h-4 w-4 text-[var(--accent)]" />
+                                            {design.name}
+                                        </span>
+                                        {selected && (
+                                            <span
+                                                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                                style={{
+                                                    backgroundColor: 'var(--accent)',
+                                                    color: 'var(--accent-fg)',
+                                                }}
+                                            >
+                                                <Check className="h-3 w-3" />
+                                                Selected
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="mt-2 text-xs leading-relaxed text-[#B7BAC2]">
+                                        {design.description}
+                                    </p>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {form.errors.design_template && (
+                        <p className="mt-2 text-xs text-red-400">{form.errors.design_template}</p>
+                    )}
+                </Card>
+
                 <Card title="Brand & Appearance">
                     <div className="grid gap-5 sm:grid-cols-2">
                         <Field label="Website Title" error={form.errors.website_title} required>

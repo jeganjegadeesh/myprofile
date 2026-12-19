@@ -6,14 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class WebsiteSetting extends Model
 {
+    public const DEFAULT_DESIGN = 'design_a';
+
     protected $table = 'website_settings';
 
     protected $fillable = [
+        'user_id',
         'website_title',
         'website_description',
         'logo',
         'favicon',
         'theme_accent_color',
+        'design_template',
         'seo_title',
         'seo_description',
         'og_image',
@@ -48,6 +52,23 @@ class WebsiteSetting extends Model
             ['key' => 'experience', 'label' => 'Experience', 'visible' => true],
             ['key' => 'education', 'label' => 'Credentials', 'visible' => true],
             ['key' => 'contact', 'label' => 'Contact', 'visible' => true],
+        ];
+    }
+
+    /**
+     * Registry of supported frontend portfolio designs.
+     *
+     * @return list<array{key: string, name: string, description: string, badge: string}>
+     */
+    public static function availableDesigns(): array
+    {
+        return [
+            [
+                'key' => 'design_a',
+                'name' => 'Design A — Creative Dark Premium',
+                'description' => 'Modern dark canvas (#101114 / #191B20) with vibrant neon highlights, interactive project modal, and QR footer.',
+                'badge' => 'Default',
+            ],
         ];
     }
 }

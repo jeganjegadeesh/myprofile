@@ -9,6 +9,7 @@ class Education extends Model
     protected $table = 'education';
 
     protected $fillable = [
+        'user_id',
         'institution_name',
         'qualification',
         'field_of_study',

@@ -9,12 +9,14 @@ interface ContactSectionProps {
     settings: WebsiteSetting;
     profile: Profile | null;
     socialLinks: SocialLink[];
+    contactAction?: string;
 }
 
 export const ContactSection: React.FC<ContactSectionProps> = ({
     settings,
     profile,
     socialLinks,
+    contactAction = '/contact',
 }) => {
     const { flash } = usePage<SharedPageProps>().props;
     const { data, setData, post, processing, errors, reset, wasSuccessful } = useForm({
@@ -29,7 +31,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/contact', {
+        post(contactAction, {
             preserveScroll: true,
             onSuccess: () => reset(),
         });

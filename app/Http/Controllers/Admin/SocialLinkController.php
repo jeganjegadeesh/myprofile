@@ -12,15 +12,17 @@ use Inertia\Response;
 
 class SocialLinkController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Admin/SocialLinks', [
-            'socialLinks' => SocialLink::orderBy('display_order')->get(),
+            'socialLinks' => SocialLink::where('user_id', $request->user()->id)->orderBy('display_order')->get(),
         ]);
     }
 
     public function store(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'platform_name' => ['required', 'string', 'max:80'],
             'url' => ['required', 'url', 'max:255'],
@@ -29,20 +31,24 @@ class SocialLinkController extends Controller
         ]);
 
         SocialLink::create([
+            'user_id' => $userId,
             'platform_name' => $validated['platform_name'],
             'url' => $validated['url'],
             'icon' => $validated['icon'] ?? 'Globe',
-            'display_order' => ((int) SocialLink::max('display_order')) + 1,
+            'display_order' => ((int) SocialLink::where('user_id', $userId)->max('display_order')) + 1,
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Social link added.');
     }
 
     public function update(Request $request, SocialLink $socialLink, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($socialLink->user_id !== $userId, 403);
+
         $validated = $request->validate([
             'platform_name' => ['required', 'string', 'max:80'],
             'url' => ['required', 'url', 'max:255'],
@@ -57,31 +63,36 @@ class SocialLinkController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Social link updated.');
     }
 
-    public function destroy(SocialLink $socialLink, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroy(Request $request, SocialLink $socialLink, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($socialLink->user_id !== $userId, 403);
+
         $socialLink->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Social link deleted.');
     }
 
     public function reorder(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:social_links,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            SocialLink::whereKey($id)->update(['display_order' => $index + 1]);
+            SocialLink::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Social links reordered.');
     }

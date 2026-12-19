@@ -10,6 +10,7 @@ class SkillCategory extends Model
     protected $table = 'skill_categories';
 
     protected $fillable = [
+        'user_id',
         'name',
         'slug',
         'description',

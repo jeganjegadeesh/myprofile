@@ -10,6 +10,7 @@ class AboutStatistic extends Model
     protected $table = 'about_statistics';
 
     protected $fillable = [
+        'user_id',
         'about_section_id',
         'label',
         'value',

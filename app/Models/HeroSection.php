@@ -9,6 +9,7 @@ class HeroSection extends Model
     protected $table = 'hero_sections';
 
     protected $fillable = [
+        'user_id',
         'main_heading',
         'highlighted_heading',
         'subtitle',

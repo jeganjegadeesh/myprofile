@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Admin\SocialLinkController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebsiteSettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+        // Super Admin: User Management
+        Route::middleware('admin.role')->group(function () {
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::post('/users', [UserController::class, 'store'])->name('users.store');
+            Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+        });
+
         // Profile
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -39,13 +48,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/about', [AboutController::class, 'edit'])->name('about.edit');
         Route::post('/about', [AboutController::class, 'update'])->name('about.update');
         Route::post('/about/highlights', [AboutController::class, 'storeHighlight'])->name('about.highlights.store');
+        Route::post('/about/highlights/reorder', [AboutController::class, 'reorderHighlights'])->name('about.highlights.reorder');
         Route::put('/about/highlights/{highlight}', [AboutController::class, 'updateHighlight'])->name('about.highlights.update');
         Route::delete('/about/highlights/{highlight}', [AboutController::class, 'destroyHighlight'])->name('about.highlights.destroy');
-        Route::post('/about/highlights/reorder', [AboutController::class, 'reorderHighlights'])->name('about.highlights.reorder');
         Route::post('/about/statistics', [AboutController::class, 'storeStatistic'])->name('about.statistics.store');
+        Route::post('/about/statistics/reorder', [AboutController::class, 'reorderStatistics'])->name('about.statistics.reorder');
         Route::put('/about/statistics/{statistic}', [AboutController::class, 'updateStatistic'])->name('about.statistics.update');
         Route::delete('/about/statistics/{statistic}', [AboutController::class, 'destroyStatistic'])->name('about.statistics.destroy');
-        Route::post('/about/statistics/reorder', [AboutController::class, 'reorderStatistics'])->name('about.statistics.reorder');
 
         // Skills & Categories
         Route::get('/skills', [SkillController::class, 'index'])->name('skills.index');
@@ -94,19 +103,20 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Social Links
         Route::get('/social-links', [SocialLinkController::class, 'index'])->name('social-links.index');
+        Route::post('/social-links/reorder', [SocialLinkController::class, 'reorder'])->name('social-links.reorder');
         Route::post('/social-links', [SocialLinkController::class, 'store'])->name('social-links.store');
         Route::put('/social-links/{socialLink}', [SocialLinkController::class, 'update'])->name('social-links.update');
         Route::delete('/social-links/{socialLink}', [SocialLinkController::class, 'destroy'])->name('social-links.destroy');
-        Route::post('/social-links/reorder', [SocialLinkController::class, 'reorder'])->name('social-links.reorder');
 
         // Contact Messages
         Route::get('/messages', [ContactMessageController::class, 'index'])->name('messages.index');
         Route::patch('/messages/{message}/read', [ContactMessageController::class, 'toggleRead'])->name('messages.read');
         Route::delete('/messages/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
 
-        // Website Settings & QR Code
+        // Website Settings, Design Switcher & QR Code
         Route::get('/settings', [WebsiteSettingController::class, 'edit'])->name('settings.edit');
         Route::post('/settings', [WebsiteSettingController::class, 'update'])->name('settings.update');
+        Route::patch('/settings/design', [WebsiteSettingController::class, 'updateDesign'])->name('settings.design');
         Route::get('/qr-code', [WebsiteSettingController::class, 'qrCode'])->name('qr-code.show');
     });
 });

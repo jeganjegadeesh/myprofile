@@ -10,6 +10,7 @@ class AboutSection extends Model
     protected $table = 'about_sections';
 
     protected $fillable = [
+        'user_id',
         'section_title',
         'introduction',
         'description',

@@ -2,26 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\WebsiteSetting;
+use App\Models\Admin;
+use App\Services\PortfolioDataService;
 use Illuminate\Http\Response;
 
 class SeoController extends Controller
 {
-    public function sitemap(): Response
+    public function sitemap(PortfolioDataService $portfolioData): Response
     {
-        $settings = WebsiteSetting::first();
-        $lastmod = ($settings?->updated_at ?? now())->toAtomString();
-        $url = htmlspecialchars(url('/'), ENT_XML1, 'UTF-8');
+        $primary = $portfolioData->resolvePrimaryOwner();
+        $users = Admin::where('is_active', true)->orderBy('id')->get();
+
+        $urls = [];
+        if ($primary) {
+            $urls[] = [
+                'loc' => htmlspecialchars(url('/'), ENT_XML1, 'UTF-8'),
+                'lastmod' => ($primary->updated_at ?? now())->toAtomString(),
+                'priority' => '1.0',
+            ];
+        }
+
+        foreach ($users as $user) {
+            if ($primary && $user->id === $primary->id) {
+                continue;
+            }
+            if ($user->slug) {
+                $urls[] = [
+                    'loc' => htmlspecialchars(url('/' . $user->slug), ENT_XML1, 'UTF-8'),
+                    'lastmod' => ($user->updated_at ?? now())->toAtomString(),
+                    'priority' => '0.8',
+                ];
+            }
+        }
+
+        $entries = collect($urls)->map(fn ($u) => <<<XML
+    <url>
+        <loc>{$u['loc']}</loc>
+        <lastmod>{$u['lastmod']}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>{$u['priority']}</priority>
+    </url>
+XML)->implode("\n");
 
         $xml = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <url>
-        <loc>{$url}</loc>
-        <lastmod>{$lastmod}</lastmod>
-        <changefreq>weekly</changefreq>
-        <priority>1.0</priority>
-    </url>
+{$entries}
 </urlset>
 XML;
 

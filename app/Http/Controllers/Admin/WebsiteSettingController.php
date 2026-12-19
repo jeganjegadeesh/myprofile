@@ -3,31 +3,41 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Profile;
 use App\Models\WebsiteSetting;
 use App\Services\MediaUploadService;
 use App\Services\PortfolioDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class WebsiteSettingController extends Controller
 {
-    public function edit(PortfolioDataService $portfolioData): Response
+    public function edit(Request $request, PortfolioDataService $portfolioData): Response
     {
-        $payload = $portfolioData->getPublicPayload();
+        $user = $request->user();
+        $rawSettings = WebsiteSetting::where('user_id', $user->id)->first();
 
         return Inertia::render('Admin/Settings', [
-            'settings' => $payload['settings'],
+            'settings' => $portfolioData->normalizeSettings($rawSettings, $user),
+            'availableDesigns' => WebsiteSetting::availableDesigns(),
+            'publicUrl' => $user->is_primary ? url('/') : url('/' . $user->slug),
         ]);
     }
 
     public function update(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $user = $request->user();
+        $userId = $user->id;
+        $designKeys = collect(WebsiteSetting::availableDesigns())->pluck('key')->all();
+
         $validated = $request->validate([
             'website_title' => ['required', 'string', 'max:140'],
             'website_description' => ['nullable', 'string', 'max:600'],
             'theme_accent_color' => ['required', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
+            'design_template' => ['required', 'string', Rule::in($designKeys)],
             'seo_title' => ['nullable', 'string', 'max:160'],
             'seo_description' => ['nullable', 'string', 'max:320'],
             'contact_heading' => ['nullable', 'string', 'max:160'],
@@ -48,7 +58,7 @@ class WebsiteSettingController extends Controller
             'remove_og_image' => ['boolean'],
         ]);
 
-        $settings = WebsiteSetting::first() ?? new WebsiteSetting();
+        $settings = WebsiteSetting::firstOrNew(['user_id' => $userId]);
 
         if ($request->boolean('remove_logo') && $settings->logo) {
             $media->delete($settings->logo);
@@ -75,9 +85,11 @@ class WebsiteSettingController extends Controller
         }
 
         $settings->fill([
+            'user_id' => $userId,
             'website_title' => $validated['website_title'],
             'website_description' => $validated['website_description'] ?? null,
             'theme_accent_color' => strtoupper($validated['theme_accent_color']),
+            'design_template' => $validated['design_template'],
             'seo_title' => $validated['seo_title'] ?? null,
             'seo_description' => $validated['seo_description'] ?? null,
             'contact_heading' => $validated['contact_heading'] ?? null,
@@ -90,18 +102,45 @@ class WebsiteSettingController extends Controller
         ]);
 
         $settings->save();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Website settings updated successfully.');
     }
 
-    public function qrCode(PortfolioDataService $portfolioData): Response
+    public function updateDesign(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
-        $payload = $portfolioData->getPublicPayload();
+        $user = $request->user();
+        $designKeys = collect(WebsiteSetting::availableDesigns())->pluck('key')->all();
+
+        $validated = $request->validate([
+            'design_template' => ['required', 'string', Rule::in($designKeys)],
+        ]);
+
+        $settings = WebsiteSetting::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'website_title' => "{$user->name} Portfolio",
+                'theme_accent_color' => '#C5F467',
+                'design_template' => WebsiteSetting::DEFAULT_DESIGN,
+                'section_config' => WebsiteSetting::defaultSectionConfig(),
+            ]
+        );
+
+        $settings->update(['design_template' => $validated['design_template']]);
+        $portfolioData->clearCache($user->id);
+
+        return back()->with('success', 'Portfolio design updated.');
+    }
+
+    public function qrCode(Request $request, PortfolioDataService $portfolioData): Response
+    {
+        $user = $request->user();
+        $rawSettings = WebsiteSetting::where('user_id', $user->id)->first();
+        $profile = Profile::where('user_id', $user->id)->first();
 
         return Inertia::render('Admin/QrCode', [
-            'settings' => $payload['settings'],
-            'profile' => $payload['profile'],
+            'settings' => $portfolioData->normalizeSettings($rawSettings, $user),
+            'profile' => $profile,
         ]);
     }
 }

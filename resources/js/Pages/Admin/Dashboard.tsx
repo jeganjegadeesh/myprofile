@@ -1,18 +1,22 @@
 import React from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Award,
     Briefcase,
+    Check,
+    ExternalLink,
     FolderKanban,
     GraduationCap,
     KeyRound,
+    Layout,
     Mail,
     Share2,
+    Users,
     Wrench,
 } from 'lucide-react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Card, Field, PrimaryButton, inputClass } from '@/Components/Admin/FormControls';
-import type { ContactMessage } from '@/Types/portfolio';
+import type { ContactMessage, DesignOption } from '@/Types/portfolio';
 
 interface DashboardProps {
     stats: {
@@ -28,11 +32,21 @@ interface DashboardProps {
         total_messages: number;
         unread_messages: number;
         total_social_links: number;
+        total_users: number | null;
     };
     recentMessages: ContactMessage[];
+    currentDesign: string;
+    availableDesigns: DesignOption[];
+    publicUrl: string;
 }
 
-export default function Dashboard({ stats, recentMessages }: DashboardProps) {
+export default function Dashboard({
+    stats,
+    recentMessages,
+    currentDesign,
+    availableDesigns,
+    publicUrl,
+}: DashboardProps) {
     const pwForm = useForm({
         current_password: '',
         password: '',
@@ -40,6 +54,17 @@ export default function Dashboard({ stats, recentMessages }: DashboardProps) {
     });
 
     const cards = [
+        ...(stats.total_users !== null
+            ? [
+                  {
+                      label: 'Users',
+                      value: stats.total_users,
+                      sub: 'Manage accounts',
+                      href: '/admin/users',
+                      icon: Users,
+                  },
+              ]
+            : []),
         {
             label: 'Projects',
             value: stats.total_projects,
@@ -99,9 +124,72 @@ export default function Dashboard({ stats, recentMessages }: DashboardProps) {
         });
     };
 
+    const selectDesign = (designKey: string) => {
+        router.patch('/admin/settings/design', { design_template: designKey }, { preserveScroll: true });
+    };
+
     return (
-        <AdminLayout title="Dashboard Overview" subtitle="Live summary of your portfolio content">
+        <AdminLayout title="Dashboard Overview" subtitle="Manage your portfolio content and active design">
             <Head title="Admin Dashboard" />
+
+            {/* Portfolio Design Switcher Card */}
+            <div className="mb-6">
+                <Card
+                    title="Portfolio Design"
+                    description="Choose how your public portfolio looks to visitors"
+                    actions={
+                        <a
+                            href={publicUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#303238] bg-[#101114] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+                        >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            {publicUrl}
+                        </a>
+                    }
+                >
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {availableDesigns.map((design) => {
+                            const active = currentDesign === design.key;
+                            return (
+                                <button
+                                    key={design.key}
+                                    type="button"
+                                    onClick={() => selectDesign(design.key)}
+                                    className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                                        active
+                                            ? 'border-[var(--accent)] bg-[#101114]'
+                                            : 'border-[#303238] bg-[#101114] hover:border-[#B7BAC2]/60'
+                                    }`}
+                                >
+                                    <div className="flex w-full items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                                            <Layout className="h-4 w-4 text-[var(--accent)]" />
+                                            {design.name}
+                                        </span>
+                                        {active && (
+                                            <span
+                                                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                                style={{
+                                                    backgroundColor: 'var(--accent)',
+                                                    color: 'var(--accent-fg)',
+                                                }}
+                                            >
+                                                <Check className="h-3 w-3" />
+                                                Active
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="mt-2 text-xs leading-relaxed text-[#B7BAC2]">
+                                        {design.description}
+                                    </p>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </Card>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {cards.map((card) => {
@@ -183,7 +271,7 @@ export default function Dashboard({ stats, recentMessages }: DashboardProps) {
                 </div>
 
                 <div className="lg:col-span-5">
-                    <Card title="Admin Security" description="Update your administrator password">
+                    <Card title="Account Security" description="Update your account password">
                         <form onSubmit={handlePasswordUpdate} className="space-y-4">
                             <Field
                                 label="Current Password"

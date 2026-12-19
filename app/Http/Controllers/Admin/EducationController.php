@@ -13,15 +13,16 @@ use Inertia\Response;
 
 class EducationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Admin/Education', [
-            'education' => Education::orderBy('display_order')->get(),
+            'education' => Education::where('user_id', $request->user()->id)->orderBy('display_order')->get(),
         ]);
     }
 
     public function store(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
         $validated = $this->validateEducation($request);
 
         $logo = null;
@@ -30,6 +31,7 @@ class EducationController extends Controller
         }
 
         Education::create([
+            'user_id' => $userId,
             'institution_name' => $validated['institution_name'],
             'qualification' => $validated['qualification'],
             'field_of_study' => $validated['field_of_study'] ?? null,
@@ -38,17 +40,20 @@ class EducationController extends Controller
             'grade' => $validated['grade'] ?? null,
             'institution_logo' => $logo,
             'description' => $validated['description'] ?? null,
-            'display_order' => ((int) Education::max('display_order')) + 1,
+            'display_order' => ((int) Education::where('user_id', $userId)->max('display_order')) + 1,
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Education entry added.');
     }
 
     public function update(Request $request, Education $education, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($education->user_id !== $userId, 403);
+
         $validated = $this->validateEducation($request);
 
         $logo = $education->institution_logo;
@@ -72,32 +77,37 @@ class EducationController extends Controller
             'is_visible' => $request->boolean('is_visible', true),
         ]);
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Education entry updated.');
     }
 
-    public function destroy(Education $education, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
+    public function destroy(Request $request, Education $education, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+        abort_if($education->user_id !== $userId, 403);
+
         $media->delete($education->institution_logo);
         $education->delete();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Education entry deleted.');
     }
 
     public function reorder(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:education,id'],
+            'ids.*' => ['integer'],
         ]);
 
         foreach ($validated['ids'] as $index => $id) {
-            Education::whereKey($id)->update(['display_order' => $index + 1]);
+            Education::where('user_id', $userId)->whereKey($id)->update(['display_order' => $index + 1]);
         }
 
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Education entries reordered.');
     }

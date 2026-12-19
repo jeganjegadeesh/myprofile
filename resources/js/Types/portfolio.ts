@@ -2,6 +2,32 @@ export interface AdminUser {
     id: number;
     name: string;
     email: string;
+    slug: string;
+    role: 'admin' | 'user' | string;
+    is_admin: boolean;
+    is_primary: boolean;
+}
+
+export interface ManagedUser {
+    id: number;
+    name: string;
+    email: string;
+    slug: string;
+    role: 'admin' | 'user';
+    is_active: boolean;
+    is_primary: boolean;
+    projects_count: number;
+    design_template: string;
+    professional_title: string | null;
+    public_url: string;
+    created_at: string | null;
+}
+
+export interface DesignOption {
+    key: string;
+    name: string;
+    description: string;
+    badge: string;
 }
 
 export interface SeoProps {
@@ -11,6 +37,7 @@ export interface SeoProps {
     favicon: string | null;
     accent_color: string;
     accent_fg: string;
+    design_template?: string;
 }
 
 export interface FlashProps {
@@ -41,6 +68,7 @@ export interface WebsiteSetting {
     favicon: string | null;
     theme_accent_color: string;
     theme_accent_fg: string;
+    design_template: string;
     seo_title: string;
     seo_description: string;
     og_image: string | null;
@@ -253,6 +281,13 @@ export interface ContactMessage {
 }
 
 export interface PublicPortfolioPayload {
+    owner: {
+        id: number;
+        name: string;
+        slug: string;
+        is_primary: boolean;
+    };
+    contactAction: string;
     settings: WebsiteSetting;
     profile: Profile | null;
     hero: HeroSectionData | null;

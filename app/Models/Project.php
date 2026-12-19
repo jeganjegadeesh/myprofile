@@ -11,6 +11,7 @@ class Project extends Model
     protected $table = 'projects';
 
     protected $fillable = [
+        'user_id',
         'project_category_id',
         'title',
         'slug',

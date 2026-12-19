@@ -13,15 +13,17 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         return Inertia::render('Admin/Profile', [
-            'profile' => Profile::first(),
+            'profile' => Profile::where('user_id', $request->user()->id)->first(),
         ]);
     }
 
     public function update(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'display_name' => ['required', 'string', 'max:120'],
             'professional_title' => ['required', 'string', 'max:160'],
@@ -37,7 +39,7 @@ class ProfileController extends Controller
             'remove_resume_pdf' => ['boolean'],
         ]);
 
-        $profile = Profile::first() ?? new Profile();
+        $profile = Profile::firstOrNew(['user_id' => $userId]);
 
         if ($request->boolean('remove_profile_image') && $profile->profile_image) {
             $media->delete($profile->profile_image);
@@ -56,6 +58,7 @@ class ProfileController extends Controller
         }
 
         $profile->fill([
+            'user_id' => $userId,
             'display_name' => $validated['display_name'],
             'professional_title' => $validated['professional_title'],
             'short_description' => $validated['short_description'] ?? null,
@@ -67,7 +70,7 @@ class ProfileController extends Controller
         ]);
 
         $profile->save();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Profile updated successfully.');
     }

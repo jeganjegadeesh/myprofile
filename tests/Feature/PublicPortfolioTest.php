@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\ContactMessageNotification;
+use App\Models\Admin;
 use App\Models\Project;
 use App\Models\WebsiteSetting;
 use Database\Seeders\DatabaseSeeder;
@@ -24,6 +25,7 @@ class PublicPortfolioTest extends TestCase
     public function test_public_home_renders_dynamic_portfolio_and_hides_drafts(): void
     {
         Project::create([
+            'user_id' => Admin::firstOrFail()->id,
             'title' => 'Secret Unpublished Draft',
             'slug' => 'secret-unpublished-draft',
             'short_description' => 'Should never be visible publicly.',

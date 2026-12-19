@@ -20,22 +20,26 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $admin = $request->user();
+        $user = $request->user();
 
         return [
             ...parent::share($request),
             'auth' => [
-                'admin' => $admin ? [
-                    'id' => $admin->id,
-                    'name' => $admin->name,
-                    'email' => $admin->email,
+                'admin' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'slug' => $user->slug,
+                    'role' => $user->role,
+                    'is_admin' => $user->isAdmin(),
+                    'is_primary' => $user->is_primary,
                 ] : null,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
-            'seo' => fn () => app(PortfolioDataService::class)->getSeoProps(),
+            'seo' => fn () => app(PortfolioDataService::class)->getSeoProps($user),
         ];
     }
 }

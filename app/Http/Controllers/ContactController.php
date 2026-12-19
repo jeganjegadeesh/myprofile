@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ContactMessageNotification;
+use App\Models\Admin;
 use App\Models\ContactMessage;
 use App\Models\Profile;
 use App\Models\WebsiteSetting;
+use App\Services\PortfolioDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -13,9 +15,24 @@ use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PortfolioDataService $portfolioData): RedirectResponse
     {
-        // Honeypot check: bots often fill hidden fields
+        $owner = $portfolioData->resolvePrimaryOwner();
+        abort_if(! $owner, 404);
+
+        return $this->handleContact($request, $owner);
+    }
+
+    public function storeForUser(Request $request, string $slug, PortfolioDataService $portfolioData): RedirectResponse
+    {
+        $owner = $portfolioData->resolveOwnerBySlug($slug);
+        abort_if(! $owner, 404);
+
+        return $this->handleContact($request, $owner);
+    }
+
+    private function handleContact(Request $request, Admin $owner): RedirectResponse
+    {
         if ($request->filled('website')) {
             return back()->with('success', 'Thank you! Your message has been received.');
         }
@@ -28,6 +45,7 @@ class ContactController extends Controller
         ]);
 
         $contactMessage = ContactMessage::create([
+            'user_id' => $owner->id,
             'name' => $validated['name'],
             'email' => $validated['email'],
             'subject' => $validated['subject'],
@@ -36,7 +54,9 @@ class ContactController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        $recipient = WebsiteSetting::first()?->contact_email ?: Profile::first()?->professional_email;
+        $recipient = WebsiteSetting::where('user_id', $owner->id)->first()?->contact_email
+            ?: Profile::where('user_id', $owner->id)->first()?->professional_email
+            ?: $owner->email;
 
         if ($recipient) {
             try {

@@ -13,15 +13,17 @@ use Inertia\Response;
 
 class HeroController extends Controller
 {
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         return Inertia::render('Admin/Hero', [
-            'hero' => HeroSection::first(),
+            'hero' => HeroSection::where('user_id', $request->user()->id)->first(),
         ]);
     }
 
     public function update(Request $request, MediaUploadService $media, PortfolioDataService $portfolioData): RedirectResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'main_heading' => ['required', 'string', 'max:160'],
             'highlighted_heading' => ['nullable', 'string', 'max:160'],
@@ -36,7 +38,7 @@ class HeroController extends Controller
             'remove_hero_image' => ['boolean'],
         ]);
 
-        $hero = HeroSection::first() ?? new HeroSection();
+        $hero = HeroSection::firstOrNew(['user_id' => $userId]);
 
         if ($request->boolean('remove_hero_image') && $hero->hero_image) {
             $media->delete($hero->hero_image);
@@ -47,6 +49,7 @@ class HeroController extends Controller
         }
 
         $hero->fill([
+            'user_id' => $userId,
             'main_heading' => $validated['main_heading'],
             'highlighted_heading' => $validated['highlighted_heading'] ?? null,
             'subtitle' => $validated['subtitle'] ?? null,
@@ -59,7 +62,7 @@ class HeroController extends Controller
         ]);
 
         $hero->save();
-        $portfolioData->clearCache();
+        $portfolioData->clearCache($userId);
 
         return back()->with('success', 'Hero section updated successfully.');
     }

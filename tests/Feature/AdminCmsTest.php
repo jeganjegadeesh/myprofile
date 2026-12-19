@@ -143,6 +143,7 @@ class AdminCmsTest extends TestCase
         $this->actingAs($this->admin);
 
         $msg = ContactMessage::create([
+            'user_id' => $this->admin->id,
             'name' => 'Visitor',
             'email' => 'visitor@example.com',
             'subject' => 'Hello',
@@ -159,9 +160,78 @@ class AdminCmsTest extends TestCase
         $this->post('/admin/settings', [
             'website_title' => 'Updated Brand',
             'theme_accent_color' => '#38BDF8',
+            'design_template' => 'design_a',
             'qr_destination_url' => 'https://jeganjegadeesh.in',
-        ])->assertSessionHasNoErrors();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->get('/')->assertSee('#38BDF8', false);
+    }
+
+    public function test_admin_can_create_user_and_enforce_multi_user_isolation(): void
+    {
+        $this->actingAs($this->admin);
+
+        // Admin creates a new user
+        $this->post('/admin/users', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'slug' => 'john-doe',
+            'password' => 'Secret@1234',
+            'role' => 'user',
+            'is_active' => true,
+            'is_primary' => false,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $user = Admin::where('email', 'john@example.com')->firstOrFail();
+        $this->assertSame('user', $user->role);
+        $this->assertSame('john-doe', $user->slug);
+        $this->assertDatabaseHas('website_settings', [
+            'user_id' => $user->id,
+            'design_template' => 'design_a',
+        ]);
+
+        // Admin creates a project on admin's own portfolio
+        $adminProject = Project::where('user_id', $this->admin->id)->firstOrFail();
+
+        // Switch to regular user
+        $this->actingAs($user);
+
+        // Regular user cannot access /admin/users or delete admin's project
+        $this->get('/admin/users')->assertStatus(403);
+        $this->delete("/admin/projects/{$adminProject->id}")->assertStatus(403);
+
+        // Regular user adds their own project and updates design
+        $this->post('/admin/projects', [
+            'title' => 'Johns Personal App',
+            'short_description' => 'Owned exclusively by John.',
+            'is_published' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->patch('/admin/settings/design', [
+            'design_template' => 'design_a',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        // Public slug page renders John's portfolio and NOT admin's projects
+        $this->get('/john-doe')
+            ->assertStatus(200)
+            ->assertSee('Johns Personal App')
+            ->assertDontSee($adminProject->title);
+
+        // Visitor sends contact message to John's slug endpoint
+        $this->post('/john-doe/contact', [
+            'name' => 'Client',
+            'email' => 'client@example.com',
+            'subject' => 'For John',
+            'message' => 'Message routed specifically to John inbox.',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('contact_messages', [
+            'user_id' => $user->id,
+            'subject' => 'For John',
+        ]);
+        $this->assertDatabaseMissing('contact_messages', [
+            'user_id' => $this->admin->id,
+            'subject' => 'For John',
+        ]);
     }
 }
